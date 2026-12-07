@@ -41,7 +41,6 @@ import {
   generateProfessionalFilename,
   generatePDFBlob,
   generateImageBlob,
-  generateDOCXBlob,
   downloadBlob,
 } from '../utils/exportDocument';
 import {
@@ -62,6 +61,17 @@ function interpolate(text, fields) {
     }
     return val;
   });
+}
+
+function renderFormattedText(text) {
+  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i}>{part.slice(2, -2)}</strong>
+    ) : (
+      part
+    )
+  );
 }
 
 export default function DocumentEditor({
@@ -402,10 +412,8 @@ export default function DocumentEditor({
       let blob;
       if (format === 'pdf') {
         blob = await generatePDFBlob(previewRef.current);
-      } else if (format === 'png' || format === 'jpg') {
-        blob = await generateImageBlob(previewRef.current, format);
-      } else if (format === 'docx') {
-        blob = await generateDOCXBlob(docState);
+      } else if (format === 'jpg') {
+        blob = await generateImageBlob(previewRef.current);
       }
       downloadBlob(blob, filename);
       showToast(`Downloaded ${filename}`);
@@ -481,15 +489,9 @@ export default function DocumentEditor({
       if (driveFormat === 'pdf') {
         blob = await generatePDFBlob(previewRef.current);
         mimeType = 'application/pdf';
-      } else if (driveFormat === 'png') {
-        blob = await generateImageBlob(previewRef.current, 'png');
-        mimeType = 'image/png';
       } else if (driveFormat === 'jpg') {
-        blob = await generateImageBlob(previewRef.current, 'jpg');
+        blob = await generateImageBlob(previewRef.current);
         mimeType = 'image/jpeg';
-      } else if (driveFormat === 'docx') {
-        blob = await generateDOCXBlob(docState);
-        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       }
 
       const res = await uploadFileToDrive(driveAuth.accessToken, {
@@ -591,26 +593,6 @@ export default function DocumentEditor({
 
           <button
             disabled={exporting}
-            onClick={() => handleDownload('docx')}
-            style={{ padding: '0.38vw 0.7vw', gap: '0.35vw', borderRadius: '0.4vw', fontSize: '0.74vw' }}
-            className="flex items-center bg-blue-600 hover:bg-blue-700 text-white font-medium cursor-pointer disabled:opacity-50"
-          >
-            <FileText style={{ width: '0.85vw', height: '0.85vw' }} />
-            <span>Word</span>
-          </button>
-
-          <button
-            disabled={exporting}
-            onClick={() => handleDownload('png')}
-            style={{ padding: '0.38vw 0.7vw', gap: '0.35vw', borderRadius: '0.4vw', fontSize: '0.74vw' }}
-            className="flex items-center bg-slate-700 hover:bg-slate-800 text-white font-medium cursor-pointer disabled:opacity-50"
-          >
-            <ImageIcon style={{ width: '0.85vw', height: '0.85vw' }} />
-            <span>PNG</span>
-          </button>
-
-          <button
-            disabled={exporting}
             onClick={() => handleDownload('jpg')}
             style={{ padding: '0.38vw 0.7vw', gap: '0.35vw', borderRadius: '0.4vw', fontSize: '0.74vw' }}
             className="flex items-center bg-slate-700 hover:bg-slate-800 text-white font-medium cursor-pointer disabled:opacity-50"
@@ -667,7 +649,7 @@ export default function DocumentEditor({
                     value={docState.fields[field.key] || ''}
                     onChange={(e) => updateField(field.key, e.target.value)}
                     style={{ fontSize: '0.76vw', padding: '0.4vw 0.55vw', borderRadius: '0.35vw' }}
-                    className="border border-slate-200 focus:border-blue-500 outline-none bg-slate-50 focus:bg-white resize-none"
+                    className="border border-slate-200 focus:border-blue-500 outline-none bg-slate-50 focus:bg-white resize-none font-semibold text-slate-900"
                   />
                 ) : (
                   <input
@@ -676,10 +658,10 @@ export default function DocumentEditor({
                     value={docState.fields[field.key] || ''}
                     onChange={(e) => updateField(field.key, e.target.value)}
                     style={{ fontSize: '0.76vw', padding: '0.38vw 0.55vw', borderRadius: '0.35vw' }}
-                    className={`border border-slate-200 outline-none ${
+                    className={`border border-slate-200 outline-none font-semibold ${
                       field.readonly
-                        ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
-                        : 'bg-slate-50 focus:bg-white focus:border-blue-500'
+                        ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                        : 'bg-slate-50 focus:bg-white focus:border-blue-500 text-slate-900'
                     }`}
                   />
                 )}
@@ -705,7 +687,7 @@ export default function DocumentEditor({
                   color: c.textColor,
                   lineHeight: c.lineHeight,
                   paddingTop: `${c.marginTop}mm`,
-                  paddingBottom: `${c.marginBottom}mm`,
+                  paddingBottom: docState.templateId === 'experience-letter' ? '18mm' : `${c.marginBottom}mm`,
                   paddingLeft: `${c.marginLeft}mm`,
                   paddingRight: `${c.marginRight}mm`,
                   border: isCertificate ? '6px double #b45309' : 'none',
@@ -722,20 +704,28 @@ export default function DocumentEditor({
                         marginTop: `-${c.marginTop}mm`,
                         marginLeft: `-${c.marginLeft}mm`,
                         marginRight: `-${c.marginRight}mm`,
-                        marginBottom: '34px',
+                        marginBottom: docState.templateId === 'experience-letter' ? '90px' : '34px',
                       }}
                     />
                   )}
                   <div
                     style={{
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      marginBottom: '18px',
+                      flexDirection: 'column',
+                      gap: '14px',
+                      marginBottom: docState.templateId === 'experience-letter' ? '36px' : '22px',
                     }}
                   >
-                    {pageIdx === 0 && (docState.fields.referenceNumber || docState.fields.issueDate || docState.fields.offerDate || docState.fields.documentDate) ? (
-                      <div style={{ textAlign: 'left', color: '#000000' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                      <img
+                        src="/fisto-logo.png"
+                        alt="FIST-O TECH PVT LTD"
+                        style={{ height: `${Math.max(48, c.logoSize)}px`, objectFit: 'contain' }}
+                      />
+                    </div>
+
+                    {pageIdx === 0 && (docState.fields.referenceNumber || docState.fields.issueDate || docState.fields.offerDate || docState.fields.documentDate) && (
+                      <div style={{ textAlign: 'right', color: '#000000' }}>
                         {docState.fields.referenceNumber && (
                           <div style={{ fontWeight: 700, fontSize: '13pt', lineHeight: 1.3 }}>
                             REF: {docState.fields.referenceNumber}
@@ -749,15 +739,7 @@ export default function DocumentEditor({
                           )}
                         </div>
                       </div>
-                    ) : (
-                      <div />
                     )}
-
-                    <img
-                      src="/fisto-logo.png"
-                      alt="FIST-O TECH PVT LTD"
-                      style={{ height: `${Math.max(48, c.logoSize)}px`, objectFit: 'contain' }}
-                    />
                   </div>
 
                   {/* Body Blocks */}
@@ -779,12 +761,12 @@ export default function DocumentEditor({
                               textAlign: 'center',
                               color: '#000000',
                               marginTop: '6px',
-                              marginBottom: '12px',
+                              marginBottom: '28px',
                               textDecoration: 'underline',
                               textUnderlineOffset: '4px',
                             }}
                           >
-                            {interpolate(block.text, docState.fields)}
+                            {renderFormattedText(interpolate(block.text, docState.fields))}
                           </h2>
                         ) : block.type === 'bullet' ? (
                           <div style={{ display: 'flex', gap: '8px', paddingLeft: '12px' }}>
@@ -801,7 +783,7 @@ export default function DocumentEditor({
                                 textAlign: c.textAlign,
                               }}
                             >
-                              {interpolate(block.text, docState.fields)}
+                              {renderFormattedText(interpolate(block.text, docState.fields))}
                             </div>
                           </div>
                         ) : (
@@ -814,9 +796,10 @@ export default function DocumentEditor({
                               fontStyle: c.italic ? 'italic' : 'normal',
                               textDecoration: c.underline ? 'underline' : 'none',
                               textAlign: isCertificate ? 'center' : c.textAlign,
+                              whiteSpace: 'pre-line',
                             }}
                           >
-                            {interpolate(block.text, docState.fields)}
+                            {renderFormattedText(interpolate(block.text, docState.fields))}
                           </p>
                         )}
                         <button
@@ -982,10 +965,7 @@ export default function DocumentEditor({
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Signature & Footer */}
-                <div>
+                  {/* Thank you + Signature right below body */}
                   {pageIdx === pages.length - 1 && (
                     <>
                       {docState.templateId === 'experience-letter' && (
@@ -995,7 +975,7 @@ export default function DocumentEditor({
                             fontWeight: 700,
                             fontSize: '16pt',
                             color: '#111827',
-                            marginTop: '18px',
+                            marginTop: '24px',
                             marginBottom: '10px',
                           }}
                         >
@@ -1012,7 +992,7 @@ export default function DocumentEditor({
                               ? 'center'
                               : 'flex-end',
                           marginTop: '10px',
-                          marginBottom: '18px',
+                          marginBottom: docState.templateId === 'experience-letter' ? '45px' : '18px',
                         }}
                       >
                         <div style={{ textAlign: 'center', minWidth: '180px' }}>
@@ -1066,6 +1046,10 @@ export default function DocumentEditor({
                       </div>
                     </>
                   )}
+                </div>
+
+                {/* Footer */}
+                <div>
 
                   <div
                     style={{
@@ -1112,25 +1096,6 @@ export default function DocumentEditor({
             </h2>
           </div>
 
-          {/* Font Family */}
-          <div style={{ gap: '0.25vw' }} className="flex flex-col">
-            <label style={{ fontSize: '0.72vw' }} className="font-semibold text-slate-600">
-              Font Family
-            </label>
-            <select
-              value={c.fontFamily}
-              onChange={(e) => updateCustomization('fontFamily', e.target.value)}
-              style={{ fontSize: '0.76vw', padding: '0.38vw 0.5vw', borderRadius: '0.35vw' }}
-              className="border border-slate-200 bg-slate-50 outline-none"
-            >
-              <option value="Inter">Inter (Modern Sans)</option>
-              <option value="Roboto">Roboto</option>
-              <option value="Merriweather">Merriweather (Serif)</option>
-              <option value="Lora">Lora (Editorial)</option>
-              <option value="Playfair Display">Playfair Display</option>
-            </select>
-          </div>
-
           {/* Font Size & Color */}
           <div style={{ gap: '0.6vw' }} className="grid grid-cols-2">
             <div style={{ gap: '0.25vw' }} className="flex flex-col">
@@ -1144,7 +1109,7 @@ export default function DocumentEditor({
                 value={c.fontSize}
                 onChange={(e) => applyFontSize(Number(e.target.value))}
                 style={{ fontSize: '0.76vw', padding: '0.35vw 0.5vw', borderRadius: '0.35vw' }}
-                className="border border-slate-200 bg-slate-50 outline-none"
+                className="border border-slate-200 bg-slate-50 outline-none font-semibold text-slate-900"
               />
             </div>
             <div style={{ gap: '0.25vw' }} className="flex flex-col">
@@ -1240,7 +1205,7 @@ export default function DocumentEditor({
                 value={c.lineHeight}
                 onChange={(e) => updateCustomization('lineHeight', Number(e.target.value))}
                 style={{ fontSize: '0.76vw', padding: '0.35vw 0.5vw', borderRadius: '0.35vw' }}
-                className="border border-slate-200 bg-slate-50 outline-none"
+                className="border border-slate-200 bg-slate-50 outline-none font-semibold text-slate-900"
               />
             </div>
             <div style={{ gap: '0.25vw' }} className="flex flex-col">
@@ -1254,7 +1219,7 @@ export default function DocumentEditor({
                 value={c.paragraphSpacing}
                 onChange={(e) => updateCustomization('paragraphSpacing', Number(e.target.value))}
                 style={{ fontSize: '0.76vw', padding: '0.35vw 0.5vw', borderRadius: '0.35vw' }}
-                className="border border-slate-200 bg-slate-50 outline-none"
+                className="border border-slate-200 bg-slate-50 outline-none font-semibold text-slate-900"
               />
             </div>
           </div>
@@ -1389,8 +1354,6 @@ export default function DocumentEditor({
                     className="border border-slate-200 bg-slate-50 outline-none"
                   >
                     <option value="pdf">PDF Document (.pdf)</option>
-                    <option value="docx">Word Document (.docx)</option>
-                    <option value="png">PNG Image (.png)</option>
                     <option value="jpg">JPG Image (.jpg)</option>
                   </select>
                 </div>

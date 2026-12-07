@@ -51,7 +51,7 @@ export const TEMPLATES = [
       {
         id: 'e2',
         type: 'paragraph',
-        text: 'This is to certify that {{employeeName}} worked as a "{{designation}}" in our company from {{joiningDate}} to {{relievingDate}} to our entire satisfaction.',
+        text: 'This is to certify that **{{employeeName}}** worked as a **"{{designation}}"** in our company from **{{joiningDate}} to {{relievingDate}}** to our entire satisfaction.',
       },
       {
         id: 'e3',
@@ -61,14 +61,10 @@ export const TEMPLATES = [
       {
         id: 'e4',
         type: 'paragraph',
-        text: 'Basic pay was ₹{{basicPay}}/- per month.',
+        text: 'His basic pay was ₹{{basicPay}}/- per month',
       },
-      { id: 'e5', type: 'heading', text: 'Employee Summary:' },
-      { id: 'e6', type: 'bullet', text: 'Candidate Name: {{employeeName}}' },
-      { id: 'e7', type: 'bullet', text: 'Work Position: {{designation}}' },
-      { id: 'e8', type: 'bullet', text: 'Date of Joining: {{joiningDate}}' },
-      { id: 'e9', type: 'bullet', text: 'Date of Relieving: {{relievingDate}}' },
-      { id: 'e10', type: 'bullet', text: 'Experience: {{totalExperience}}' },
+      { id: 'e5', type: 'paragraph', text: '**Employee Summary:**' },
+      { id: 'e6', type: 'paragraph', text: 'Candidate Name:\u00A0\u00A0\u00A0{{employeeName}}\nWork Position:\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0{{designation}}\nDate of Joining:\u00A0\u00A0\u00A0\u00A0{{joiningDate}}\nDate of Relieving:\u00A0\u00A0{{relievingDate}}\nExperience:\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0{{totalExperience}}' },
     ],
     headerText: 'FIST-O TECH PVT LTD',
     footerText: 'FISTO TECH PRIVATE LIMITED',
@@ -102,11 +98,12 @@ export const TEMPLATES = [
       salaryInWords: 'Twelve Thousand Only',
     },
     defaultBlocks: [
-      { id: 'o1', type: 'paragraph', text: 'Dear {{employeeName}},' },
+      { id: 'o0', type: 'paragraph', text: '**{{employeeName}}**\n{{address}}' },
+      { id: 'o1', type: 'paragraph', text: 'Dear **{{employeeName}}**,' },
       {
         id: 'o2',
         type: 'paragraph',
-        text: 'This has reference to the interview and the subsequent discussions you had with us. We are pleased to offer you appointment as "{{designation}}" in our organization starting from {{joiningDate}}, at your salary will be INR.{{monthlySalary}}/- ({{salaryInWords}}) per month. No other benefits are provided.',
+        text: 'This has reference to the interview and the subsequent discussions you had with us. We are pleased to offer you appointment as **"{{designation}}"** in our organization starting from **{{joiningDate}}**, at your salary will be **INR.{{monthlySalary}}/- ({{salaryInWords}})** per month. No other benefits are provided.',
       },
       {
         id: 'o3',
@@ -116,7 +113,7 @@ export const TEMPLATES = [
       {
         id: 'o4',
         type: 'paragraph',
-        text: '2. Your Place of posting will be at our office located at 11/12, Sundaram Brothers layout, Ramanathapuram, Coimbatore - 641 045, TAMILNADU (INDIA). You are liable to transferred to any of our offices or affiliated entities whether in existence or which may come into existence hereinafter.',
+        text: '2. Your Place of posting will be at our office located at **11/12, Sundaram Brothers layout, Ramanathapuram, Coimbatore - 641 045, TAMILNADU (INDIA).** You are liable to transferred to any of our offices or affiliated entities whether in existence or which may come into existence hereinafter. In case you are transferred to a place is located in city other than your current place of work, it will be your responsibility to make arrangement for your residential accommodation/other arrangement if any. Also, the management can shift the place/places of working anywhere in India and in those events, you will have to make compliance for working at the new places of work.',
       },
       {
         id: 'o5',
@@ -126,7 +123,7 @@ export const TEMPLATES = [
       {
         id: 'o6',
         type: 'paragraph',
-        text: '4. You will work under the supervision of such officers as may be decided upon by the managements from the time to time.',
+        text: '4. You will work under the supervision of such officers as may be decided upon by the managements from the time to time. You shall diligently and satisfactorily carry out instruction given to you by your superiors in connection with the work assigned to you to the best of your skill and ability.',
       },
       {
         id: 'o7',
@@ -137,12 +134,12 @@ export const TEMPLATES = [
       {
         id: 'o9',
         type: 'paragraph',
-        text: '6. You will be bound by rules and regulations enforced by the management from time to time in relation to conduct, discipline, medical leave, holidays or any matter relating to service conditions.',
+        text: '6. You will be bound by rules and regulations enforced by the management from time to time in relation to conduct, discipline, medical leave, holidays or any matter relating to service conditions which will be deemed as rules, regulations and order in the part of terms of employment. Unless excluded, you will abide by and be governed by the settlement and awards in operation and in existence.',
       },
       {
         id: 'o10',
         type: 'paragraph',
-        text: '7. That during the tenure of service, you will keep your emoluments secret from other member of this organization and will treat all information coming to you as strictly confidential.',
+        text: '7. That during the tenure of service, you will keep your emoluments secret from other member of this organization and will treat all information coming to you as strictly confidential and the information contained in all document and paper and other matter relating to the company will not be divulged by you to any other person other than those of the management.',
       },
       {
         id: 'o11',
@@ -152,17 +149,42 @@ export const TEMPLATES = [
       {
         id: 'o12',
         type: 'paragraph',
-        text: '9. The appointment is based on the information given by you to us in your appointment/personal data form and otherwise, and shall be considered null and void if a material error/suppression in the company\'s opinion is discovered therein at any time.',
+        text: "9. The appointment is based on the information given by you to us in your appointment/personal data form and otherwise, and shall be considered null and void if a material error/suppression in the company's opinion is discovered therein at any time.",
       },
       {
         id: 'o13',
         type: 'paragraph',
-        text: 'At the time of joining, you would be required to furnish: (a) Copies of Aadhar ID, Bank Passbook, Driving License/Voter ID, (b) Copies of educational qualification certificate and mark-sheet of all examinations passed, (c) Copies of experience certificate and Relieving letter of previous Company if not a fresher.',
+        text: 'In case the terms and condition are acceptable to you please sign the duplicate of this letter in token of your having understood the aforesaid the having accepted the said and return the same.',
       },
       {
         id: 'o14',
         type: 'paragraph',
+        text: 'At the time of joining, you would be required to furnish the following:',
+      },
+      {
+        id: 'o15',
+        type: 'paragraph',
+        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(a) Copies of Aadhar ID, Bank Passbook, Driving License/Voter ID',
+      },
+      {
+        id: 'o16',
+        type: 'paragraph',
+        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(b) Copies of educational qualification certificate and mark-sheet of all examinations passed.',
+      },
+      {
+        id: 'o17',
+        type: 'paragraph',
+        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(c) Copies of experience certificate and Relieving letter of previous Company if not a fresher.',
+      },
+      {
+        id: 'o18',
+        type: 'paragraph',
         text: 'We welcome you to our organization and look forward to your contribution for its success and growth.',
+      },
+      {
+        id: 'o19',
+        type: 'paragraph',
+        text: 'Sincerely,',
       },
     ],
     headerText: 'FIST-O TECH PVT LTD',
