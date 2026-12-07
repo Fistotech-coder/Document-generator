@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    font-size: 0.85vw;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Custom scrollbar using VW units */
+::-webkit-scrollbar {
+  width: 0.4vw;
+  height: 0.4vw;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 0.2vw;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* A4 Document Canvas - Physical A4 proportions */
+.a4-pages-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5vw;
+  padding-bottom: 3vw;
+}
+
+.a4-page {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  box-shadow: 0 0.4vw 1.5vw rgba(15, 23, 42, 0.12);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #1e293b;
+  overflow: hidden;
+  page-break-after: always;
+}
+
+.a4-page [contenteditable="true"]:hover {
+  outline: 1px dashed #3b82f6;
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.a4-page [contenteditable="true"]:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  background-color: rgba(239, 246, 255, 0.35);
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .a4-pages-container,
+  .a4-pages-container * {
+    visibility: visible;
+  }
+  .a4-pages-container {
+    position: absolute;
+    left: 0;
+    top: 0;
+    gap: 0;
+    padding: 0;
+  }
+  .a4-page {
+    box-shadow: none;
+    margin: 0;
+  }
+}
