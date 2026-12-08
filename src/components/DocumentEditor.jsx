@@ -28,6 +28,8 @@ import {
   Upload,
   PenTool,
   Move,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { getTemplateById, DEFAULT_CUSTOMIZATION } from '../data/templates';
 import {
@@ -63,15 +65,45 @@ function interpolate(text, fields) {
   });
 }
 
+function htmlToMarkdownText(el) {
+  let out = '';
+  el.childNodes.forEach((node) => {
+    if (node.nodeType === 3) {
+      out += node.textContent;
+    } else if (node.nodeType === 1) {
+      const tag = node.tagName.toLowerCase();
+      if (tag === 'br') {
+        out += '\n';
+      } else if (tag === 'strong' || tag === 'b') {
+        out += `**${htmlToMarkdownText(node)}**`;
+      } else if (tag === 'div' || tag === 'p') {
+        if (out && !out.endsWith('\n')) out += '\n';
+        out += htmlToMarkdownText(node);
+      } else {
+        out += htmlToMarkdownText(node);
+      }
+    }
+  });
+  return out;
+}
+
 function renderFormattedText(text) {
-  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, i) =>
-    part.startsWith('**') && part.endsWith('**') ? (
-      <strong key={i}>{part.slice(2, -2)}</strong>
-    ) : (
-      part
-    )
-  );
+  const lines = String(text).split('\n');
+  return lines.map((line, lineIdx) => {
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    return (
+      <React.Fragment key={lineIdx}>
+        {lineIdx > 0 && <br />}
+        {parts.map((part, i) =>
+          part.startsWith('**') && part.endsWith('**') ? (
+            <strong key={i}>{part.slice(2, -2)}</strong>
+          ) : (
+            part
+          )
+        )}
+      </React.Fragment>
+    );
+  });
 }
 
 export default function DocumentEditor({
@@ -90,16 +122,18 @@ export default function DocumentEditor({
   const [history, setHistory] = useState([]);
   const [future, setFuture] = useState([]);
 
+  const docStateRef = useRef(docState);
+  docStateRef.current = docState;
+
   const updateWithHistory = useCallback(
     (updater) => {
-      setDocState((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater;
-        if (next !== prev) {
-          setHistory((h) => [...h.slice(-39), prev]);
-          setFuture([]);
-        }
-        return next;
-      });
+      const prev = docStateRef.current;
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (next !== prev) {
+        setHistory((h) => [...h.slice(-39), prev]);
+        setFuture([]);
+        setDocState(next);
+      }
     },
     [setDocState]
   );
@@ -151,6 +185,9 @@ export default function DocumentEditor({
   const [isDrawingSig, setIsDrawingSig] = useState(false);
   const [draggingSig, setDraggingSig] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0, origX: 0, origY: 0 });
+  const [activeBlockId, setActiveBlockId] = useState(null);
+  const [draggingBlockId, setDraggingBlockId] = useState(null);
+  const blockDragRef = useRef({ x: 0, y: 0, origX: 0, origY: 0 });
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -266,6 +303,49 @@ export default function DocumentEditor({
     updateWithHistory((prev) => ({
       ...prev,
       blocks: prev.blocks.filter((b) => b.id !== blockId),
+    }));
+  };
+
+  const onBlockDragStart = (e, block) => {
+    e.preventDefault();
+    setActiveBlockId(block.id);
+    const curr = block.offset || { x: 0, y: 0 };
+    blockDragRef.current = { x: e.clientX, y: e.clientY, origX: curr.x, origY: curr.y };
+    setDraggingBlockId(block.id);
+  };
+
+  useEffect(() => {
+    if (!draggingBlockId) return;
+    const onMove = (e) => {
+      const dx = e.clientX - blockDragRef.current.x;
+      const dy = e.clientY - blockDragRef.current.y;
+      setDocState((prev) => ({
+        ...prev,
+        blocks: prev.blocks.map((b) =>
+          b.id === draggingBlockId
+            ? { ...b, offset: { x: blockDragRef.current.origX + dx, y: blockDragRef.current.origY + dy } }
+            : b
+        ),
+      }));
+    };
+    const onUp = () => setDraggingBlockId(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingBlockId, setDocState]);
+
+  const updateActiveBlockOffset = (axis, val) => {
+    if (!activeBlockId) return;
+    updateWithHistory((prev) => ({
+      ...prev,
+      blocks: prev.blocks.map((b) =>
+        b.id === activeBlockId
+          ? { ...b, offset: { ...(b.offset || { x: 0, y: 0 }), [axis]: val } }
+          : b
+      ),
     }));
   };
 
@@ -687,7 +767,10 @@ export default function DocumentEditor({
                   color: c.textColor,
                   lineHeight: c.lineHeight,
                   paddingTop: `${c.marginTop}mm`,
-                  paddingBottom: docState.templateId === 'experience-letter' ? '18mm' : `${c.marginBottom}mm`,
+                  paddingBottom:
+                    docState.templateId === 'experience-letter' || docState.templateId === 'relieving-letter'
+                      ? '28mm'
+                      : `${c.marginBottom}mm`,
                   paddingLeft: `${c.marginLeft}mm`,
                   paddingRight: `${c.marginRight}mm`,
                   border: isCertificate ? '6px double #b45309' : 'none',
@@ -704,7 +787,12 @@ export default function DocumentEditor({
                         marginTop: `-${c.marginTop}mm`,
                         marginLeft: `-${c.marginLeft}mm`,
                         marginRight: `-${c.marginRight}mm`,
-                        marginBottom: docState.templateId === 'experience-letter' ? '90px' : '34px',
+                        marginBottom:
+                          docState.templateId === 'experience-letter'
+                            ? '90px'
+                            : docState.templateId === 'internship-offer' || docState.templateId === 'relieving-letter'
+                            ? '64px'
+                            : '34px',
                       }}
                     />
                   )}
@@ -713,7 +801,12 @@ export default function DocumentEditor({
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '14px',
-                      marginBottom: docState.templateId === 'experience-letter' ? '36px' : '22px',
+                      marginBottom:
+                        docState.templateId === 'experience-letter' ||
+                        docState.templateId === 'internship-offer' ||
+                        docState.templateId === 'relieving-letter'
+                          ? '36px'
+                          : '22px',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
@@ -748,13 +841,26 @@ export default function DocumentEditor({
                       <div
                         key={block.id}
                         className="group relative"
-                        style={{ marginBottom: `${c.paragraphSpacing}px` }}
+                        style={{
+                          marginTop:
+                            docState.templateId === 'appraisal-letter' && block.id === 'a2'
+                              ? '22px'
+                              : undefined,
+                          marginBottom:
+                            docState.templateId === 'internship-offer' && block.id === 'i0'
+                              ? '26px'
+                              : docState.templateId === 'appraisal-letter' && block.id === 'a2'
+                              ? '22px'
+                              : `${c.paragraphSpacing}px`,
+                          transform: block.offset ? `translate(${block.offset.x}px, ${block.offset.y}px)` : undefined,
+                        }}
                       >
                         {block.type === 'heading' ? (
                           <h2
                             contentEditable
                             suppressContentEditableWarning
-                            onBlur={(e) => updateBlockText(block.id, e.currentTarget.textContent)}
+                            onFocus={() => setActiveBlockId(block.id)}
+                            onBlur={(e) => updateBlockText(block.id, htmlToMarkdownText(e.currentTarget))}
                             style={{
                               fontSize: '14.5pt',
                               fontWeight: 700,
@@ -762,7 +868,7 @@ export default function DocumentEditor({
                               color: '#000000',
                               marginTop: '6px',
                               marginBottom: '28px',
-                              textDecoration: 'underline',
+                              textDecoration: docState.templateId === 'appraisal-letter' ? 'none' : 'underline',
                               textUnderlineOffset: '4px',
                             }}
                           >
@@ -774,7 +880,8 @@ export default function DocumentEditor({
                             <div
                               contentEditable
                               suppressContentEditableWarning
-                              onBlur={(e) => updateBlockText(block.id, e.currentTarget.textContent)}
+                              onFocus={() => setActiveBlockId(block.id)}
+                              onBlur={(e) => updateBlockText(block.id, htmlToMarkdownText(e.currentTarget))}
                               style={{
                                 flex: 1,
                                 fontWeight: c.bold ? 700 : 400,
@@ -788,20 +895,30 @@ export default function DocumentEditor({
                           </div>
                         ) : (
                           <p
+                            key={`${block.id}-${block.text}`}
                             contentEditable
                             suppressContentEditableWarning
-                            onBlur={(e) => updateBlockText(block.id, e.currentTarget.textContent)}
+                            onFocus={() => setActiveBlockId(block.id)}
+                            onBlur={(e) => updateBlockText(block.id, htmlToMarkdownText(e.currentTarget))}
                             style={{
                               fontWeight: c.bold ? 700 : 400,
                               fontStyle: c.italic ? 'italic' : 'normal',
                               textDecoration: c.underline ? 'underline' : 'none',
                               textAlign: isCertificate ? 'center' : c.textAlign,
                               whiteSpace: 'pre-line',
+                              maxWidth: docState.templateId === 'relieving-letter' && block.id === 'r1b' ? '310px' : undefined,
                             }}
                           >
                             {renderFormattedText(interpolate(block.text, docState.fields))}
                           </p>
                         )}
+                        <button
+                          onMouseDown={(e) => onBlockDragStart(e, block)}
+                          title="Drag to move"
+                          className="opacity-0 group-hover:opacity-100 absolute -left-5 top-0.5 text-slate-400 hover:text-blue-600 cursor-move"
+                        >
+                          <Move size={13} />
+                        </button>
                         <button
                           onClick={() => deleteBlock(block.id)}
                           title="Delete block"
@@ -814,159 +931,139 @@ export default function DocumentEditor({
 
                     {/* Payslip Table (only on Page 1 of Payslip) */}
                     {docState.templateId === 'payslip' && pageIdx === 0 && payslipSummary && (
-                      <div style={{ marginTop: '12px', fontSize: '9.5pt' }}>
-                        <table
-                          style={{
-                            width: '100%',
-                            borderCollapse: 'collapse',
-                            marginBottom: '12px',
-                          }}
-                        >
-                          <tbody>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>
-                                <strong>Employee Name:</strong> {docState.fields.employeeName}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>
-                                <strong>Employee ID:</strong> {docState.fields.employeeId}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>
-                                <strong>Designation:</strong> {docState.fields.designation}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>
-                                <strong>Department:</strong> {docState.fields.department}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>
-                                <strong>Paid Days:</strong> {docState.fields.paidDays}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>
-                                <strong>LOP Days:</strong> {docState.fields.lopDays}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
+                      <div style={{ marginTop: '16px', fontSize: '10.5pt', color: '#000000' }}>
 
-                        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px' }}>
-                          <thead>
-                            <tr style={{ backgroundColor: '#f1f5f9' }}>
-                              <th style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'left' }}>
-                                Earnings
-                              </th>
-                              <th style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'right' }}>
-                                Amount
-                              </th>
-                              <th style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'left' }}>
-                                Deductions
-                              </th>
-                              <th style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'right' }}>
-                                Amount
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Basic</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.basic)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Leave Deduction</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.leaveDeduction)}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>DA</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.da)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>PF</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.pf)}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>HRA</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.hra)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>ESI</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.esi)}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Conveyance</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.conveyance)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Professional Tax</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.professionalTax)}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Medical Allowance</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.medicalAllowance)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Other Deductions</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.otherDeductions)}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Incentive</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.incentive)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}></td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}></td>
-                            </tr>
-                            <tr>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}>Other Earnings</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px', textAlign: 'right' }}>
-                                {formatCurrency(docState.fields.otherEarnings)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}></td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '5px 8px' }}></td>
-                            </tr>
-                            <tr style={{ backgroundColor: '#f8fafc', fontWeight: 700 }}>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px' }}>Gross Earnings</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'right' }}>
-                                {formatCurrency(payslipSummary.grossEarnings)}
-                              </td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px' }}>Total Deductions</td>
-                              <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'right' }}>
-                                {formatCurrency(payslipSummary.totalDeductions)}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
+                        {/* Top Right Green Net Pay Box + Paid/LOP Days */}
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+                          <div style={{ width: '220px' }}>
+                            <div
+                              style={{
+                                backgroundColor: c.netPayBgColor || '#bbf7d0',
+                                padding: '8px 12px',
+                                borderBottom: '1.5px solid #000000',
+                              }}
+                            >
+                              <div contentEditable suppressContentEditableWarning style={{ fontWeight: 700, fontSize: '11.5pt' }}>
+                                Rs.{payslipSummary.grossEarnings.toFixed(2)}
+                              </div>
+                              <div contentEditable suppressContentEditableWarning style={{ fontSize: '9.5pt' }}>
+                                Employee Net Pay
+                              </div>
+                            </div>
+                            <div style={{ padding: '8px 4px', fontSize: '10pt', lineHeight: 1.6 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span>Paid days</span>
+                                <span>: &nbsp; {docState.fields.paidDays}</span>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span>LOP days</span>
+                                <span>: &nbsp; {docState.fields.lopDays}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
 
+                        {/* Employee Summary */}
+                        <div style={{ marginBottom: '16px' }}>
+                          <div style={{ fontWeight: 700, fontSize: '13.5pt', marginBottom: '6px' }}>
+                            Employee Summary
+                          </div>
+                          <div style={{ lineHeight: 1.65, fontSize: '10.5pt' }}>
+                            <div>Employee Name &nbsp;: &nbsp; {docState.fields.employeeName}</div>
+                            <div>Employee ID &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp; {docState.fields.employeeId}</div>
+                            <div>Designation &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp; {docState.fields.designation}</div>
+                            <div>Pay Month &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp; {docState.fields.payMonth}</div>
+                          </div>
+                        </div>
+
+                        {/* Earnings & Deductions Bordered Box */}
                         <div
                           style={{
-                            backgroundColor: '#ecfdf5',
-                            border: '1px solid #a7f3d0',
-                            padding: '8px 12px',
-                            borderRadius: '4px',
+                            border: '1.5px solid #000000',
+                            padding: '12px 16px',
+                            marginBottom: '14px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            gap: '24px',
                           }}
                         >
-                          <div style={{ fontWeight: 700, fontSize: '10.5pt', color: '#065f46' }}>
-                            Net Salary: {formatCurrency(payslipSummary.netSalary)}
+                          <div style={{ flex: 1, lineHeight: 1.7 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Basic</span>
+                              <span>{Number(docState.fields.basic || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>DA</span>
+                              <span>{Number(docState.fields.da || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>HRA</span>
+                              <span>{Number(docState.fields.hra || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Conveyance allowance</span>
+                              <span>{Number(docState.fields.conveyance || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Medical allowance</span>
+                              <span>{Number(docState.fields.medicalAllowance || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Incentive</span>
+                              <span>{Number(docState.fields.incentive || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginTop: '4px' }}>
+                              <span>Gross Earnings</span>
+                              <span>{payslipSummary.grossEarnings.toFixed(2)}</span>
+                            </div>
                           </div>
-                          <div style={{ fontSize: '9pt', color: '#047857' }}>
-                            In Words: {payslipSummary.salaryInWords}
+
+                          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', lineHeight: 1.7 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Leave Deduction</span>
+                              <span>{Number(docState.fields.leaveDeduction || 0).toFixed(2)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                              <span>Total Deduction</span>
+                              <span>{payslipSummary.totalDeductions.toFixed(2)}</span>
+                            </div>
                           </div>
+                        </div>
+
+                        {/* Net Salary Box */}
+                        <div
+                          style={{
+                            border: '1.5px solid #000000',
+                            padding: '10px 16px',
+                            marginBottom: '10px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '11.5pt' }}>CTC/Gross/Net Salary (INR)</div>
+                            <div style={{ fontSize: '8.5pt' }}>Gross Earnings - Total Deduction</div>
+                          </div>
+                          <div style={{ fontWeight: 700, fontSize: '12.5pt' }}>
+                            {payslipSummary.netSalary.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                        </div>
+
+                        <div style={{ fontSize: '9.5pt', marginBottom: '22px' }}>
+                          Salary Paid in words: {payslipSummary.salaryInWords}
+                        </div>
+
+                        <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '16pt', marginTop: '16px' }}>
+                          Thank you !
                         </div>
                       </div>
                     )}
                   </div>
                   {/* Thank you + Signature right below body */}
-                  {pageIdx === pages.length - 1 && (
+                  {pageIdx === pages.length - 1 &&
+                    docState.templateId !== 'internship-offer' &&
+                    docState.templateId !== 'payslip' && (
                     <>
                       {docState.templateId === 'experience-letter' && (
                         <div
@@ -996,6 +1093,11 @@ export default function DocumentEditor({
                         }}
                       >
                         <div style={{ textAlign: 'center', minWidth: '180px' }}>
+                          {docState.templateId === 'appraisal-letter' && (
+                            <div style={{ fontSize: '10.5pt', marginBottom: '6px', color: '#111827' }}>
+                              Best Regards,
+                            </div>
+                          )}
                           <div
                             onMouseDown={docState.signatureImage ? onSigMouseDown : undefined}
                             title={docState.signatureImage ? 'Drag to move signature' : ''}
@@ -1076,7 +1178,10 @@ export default function DocumentEditor({
                       marginTop: '10px',
                       marginLeft: `-${c.marginLeft}mm`,
                       marginRight: `-${c.marginRight}mm`,
-                      marginBottom: `-${c.marginBottom}mm`,
+                      marginBottom:
+                        docState.templateId === 'experience-letter' || docState.templateId === 'relieving-letter'
+                          ? '-28mm'
+                          : `-${c.marginBottom}mm`,
                     }}
                   />
                 </div>
@@ -1224,75 +1329,142 @@ export default function DocumentEditor({
             </div>
           </div>
 
-          {/* Digital Signature (Upload or Digi Pen) */}
-          <div style={{ gap: '0.4vw', paddingTop: '0.5vw' }} className="flex flex-col border-t border-slate-100">
-            <label style={{ fontSize: '0.72vw' }} className="font-semibold text-slate-600">
-              Digital Signature
-            </label>
-            <div style={{ gap: '0.35vw' }} className="flex">
-              <button
-                onClick={() => setSigMode('upload')}
-                style={{ padding: '0.35vw', borderRadius: '0.35vw', fontSize: '0.72vw', gap: '0.25vw' }}
-                className={`flex-1 flex items-center justify-center border cursor-pointer ${
-                  sigMode === 'upload' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <Upload style={{ width: '0.8vw', height: '0.8vw' }} />
-                <span>Upload</span>
-              </button>
-              <button
-                onClick={() => setSigMode('draw')}
-                style={{ padding: '0.35vw', borderRadius: '0.35vw', fontSize: '0.72vw', gap: '0.25vw' }}
-                className={`flex-1 flex items-center justify-center border cursor-pointer ${
-                  sigMode === 'draw' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <PenTool style={{ width: '0.8vw', height: '0.8vw' }} />
-                <span>Digi Pen</span>
-              </button>
-            </div>
-
-            {sigMode === 'upload' ? (
-              <label
-                style={{ padding: '0.45vw', borderRadius: '0.35vw', fontSize: '0.72vw' }}
-                className="border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-center text-slate-600 cursor-pointer"
-              >
-                <span>Choose Signature Image</span>
-                <input type="file" accept="image/*" onChange={handleSigUpload} className="hidden" />
+          {docState.templateId === 'payslip' && (
+            <div style={{ gap: '0.25vw' }} className="flex flex-col">
+              <label style={{ fontSize: '0.72vw' }} className="font-semibold text-slate-600">
+                Net Pay Box Color
               </label>
-            ) : (
-              <div style={{ gap: '0.3vw' }} className="flex flex-col">
-                <canvas
-                  ref={sigCanvasRef}
-                  width={220}
-                  height={80}
-                  onMouseDown={startDrawSig}
-                  onMouseMove={drawSig}
-                  onMouseUp={endDrawSig}
-                  onMouseLeave={endDrawSig}
-                  style={{ borderRadius: '0.35vw' }}
-                  className="w-full border border-slate-300 bg-white cursor-crosshair"
-                />
+              <input
+                type="color"
+                value={c.netPayBgColor || '#bbf7d0'}
+                onChange={(e) => updateCustomization('netPayBgColor', e.target.value)}
+                style={{ height: '1.9vw', borderRadius: '0.35vw' }}
+                className="w-full border border-slate-200 cursor-pointer"
+              />
+            </div>
+          )}
+
+          {/* Move Selected Text (Drag X/Y) */}
+          <div style={{ gap: '0.35vw', paddingTop: '0.5vw' }} className="flex flex-col border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <label style={{ fontSize: '0.72vw' }} className="font-semibold text-slate-600 flex items-center">
+                <Move style={{ width: '0.8vw', height: '0.8vw', marginRight: '0.3vw' }} />
+                <span>Move Selected Text</span>
+              </label>
+              {activeBlockId && (
                 <button
-                  onClick={clearDrawSig}
-                  style={{ fontSize: '0.7vw', padding: '0.25vw' }}
-                  className="text-rose-600 hover:underline text-right cursor-pointer"
+                  onClick={() =>
+                    updateWithHistory((prev) => ({
+                      ...prev,
+                      blocks: prev.blocks.map((b) =>
+                        b.id === activeBlockId ? { ...b, offset: { x: 0, y: 0 } } : b
+                      ),
+                    }))
+                  }
+                  style={{ fontSize: '0.68vw' }}
+                  className="text-blue-600 hover:underline cursor-pointer"
                 >
-                  Clear Signature
+                  Reset Pos
+                </button>
+              )}
+            </div>
+            <div style={{ gap: '0.4vw' }} className="grid grid-cols-2">
+              <div style={{ gap: '0.2vw' }} className="flex flex-col">
+                <span style={{ fontSize: '0.68vw' }} className="text-slate-500">X (px)</span>
+                <input
+                  type="number"
+                  disabled={!activeBlockId}
+                  value={docState.blocks.find((b) => b.id === activeBlockId)?.offset?.x || 0}
+                  onChange={(e) => updateActiveBlockOffset('x', Number(e.target.value))}
+                  style={{ fontSize: '0.74vw', padding: '0.3vw 0.45vw', borderRadius: '0.35vw' }}
+                  className="border border-slate-200 bg-slate-50 outline-none font-semibold disabled:opacity-40"
+                />
+              </div>
+              <div style={{ gap: '0.2vw' }} className="flex flex-col">
+                <span style={{ fontSize: '0.68vw' }} className="text-slate-500">Y (px)</span>
+                <input
+                  type="number"
+                  disabled={!activeBlockId}
+                  value={docState.blocks.find((b) => b.id === activeBlockId)?.offset?.y || 0}
+                  onChange={(e) => updateActiveBlockOffset('y', Number(e.target.value))}
+                  style={{ fontSize: '0.74vw', padding: '0.3vw 0.45vw', borderRadius: '0.35vw' }}
+                  className="border border-slate-200 bg-slate-50 outline-none font-semibold disabled:opacity-40"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Digital Signature (Upload or Digi Pen) */}
+          {docState.templateId !== 'internship-offer' && docState.templateId !== 'payslip' && (
+            <div style={{ gap: '0.4vw', paddingTop: '0.5vw' }} className="flex flex-col border-t border-slate-100">
+              <label style={{ fontSize: '0.72vw' }} className="font-semibold text-slate-600">
+                Digital Signature
+              </label>
+              <div style={{ gap: '0.35vw' }} className="flex">
+                <button
+                  onClick={() => setSigMode('upload')}
+                  style={{ padding: '0.35vw', borderRadius: '0.35vw', fontSize: '0.72vw', gap: '0.25vw' }}
+                  className={`flex-1 flex items-center justify-center border cursor-pointer ${
+                    sigMode === 'upload' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <Upload style={{ width: '0.8vw', height: '0.8vw' }} />
+                  <span>Upload</span>
+                </button>
+                <button
+                  onClick={() => setSigMode('draw')}
+                  style={{ padding: '0.35vw', borderRadius: '0.35vw', fontSize: '0.72vw', gap: '0.25vw' }}
+                  className={`flex-1 flex items-center justify-center border cursor-pointer ${
+                    sigMode === 'draw' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <PenTool style={{ width: '0.8vw', height: '0.8vw' }} />
+                  <span>Digi Pen</span>
                 </button>
               </div>
-            )}
 
-            {docState.signatureImage && (
-              <button
-                onClick={() => setDocState((prev) => ({ ...prev, signatureOffset: { x: 0, y: 0 } }))}
-                style={{ padding: '0.38vw 0.6vw', borderRadius: '0.35vw', fontSize: '0.72vw' }}
-                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200 cursor-pointer"
-              >
-                Reset Position
-              </button>
-            )}
-          </div>
+              {sigMode === 'upload' ? (
+                <label
+                  style={{ padding: '0.45vw', borderRadius: '0.35vw', fontSize: '0.72vw' }}
+                  className="border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-center text-slate-600 cursor-pointer"
+                >
+                  <span>Choose Signature Image</span>
+                  <input type="file" accept="image/*" onChange={handleSigUpload} className="hidden" />
+                </label>
+              ) : (
+                <div style={{ gap: '0.3vw' }} className="flex flex-col">
+                  <canvas
+                    ref={sigCanvasRef}
+                    width={220}
+                    height={80}
+                    onMouseDown={startDrawSig}
+                    onMouseMove={drawSig}
+                    onMouseUp={endDrawSig}
+                    onMouseLeave={endDrawSig}
+                    style={{ borderRadius: '0.35vw' }}
+                    className="w-full border border-slate-300 bg-white cursor-crosshair"
+                  />
+                  <button
+                    onClick={clearDrawSig}
+                    style={{ fontSize: '0.7vw', padding: '0.25vw' }}
+                    className="text-rose-600 hover:underline text-right cursor-pointer"
+                  >
+                    Clear Signature
+                  </button>
+                </div>
+              )}
+
+              {docState.signatureImage && (
+                <button
+                  onClick={() => setDocState((prev) => ({ ...prev, signatureOffset: { x: 0, y: 0 } }))}
+                  style={{ padding: '0.38vw 0.6vw', borderRadius: '0.35vw', fontSize: '0.72vw' }}
+                  className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200 cursor-pointer"
+                >
+                  Reset Position
+                </button>
+              )}
+            </div>
+          )}
 
         </div>
       </div>
