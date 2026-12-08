@@ -767,10 +767,7 @@ export default function DocumentEditor({
                   color: c.textColor,
                   lineHeight: c.lineHeight,
                   paddingTop: `${c.marginTop}mm`,
-                  paddingBottom:
-                    docState.templateId === 'experience-letter' || docState.templateId === 'relieving-letter'
-                      ? '28mm'
-                      : `${c.marginBottom}mm`,
+                  paddingBottom: '0mm',
                   paddingLeft: `${c.marginLeft}mm`,
                   paddingRight: `${c.marginRight}mm`,
                   border: isCertificate ? '6px double #b45309' : 'none',
@@ -1120,28 +1117,12 @@ export default function DocumentEditor({
                                 alt="Digital Signature"
                                 style={{ maxHeight: `${c.signatureSize + 14}px`, objectFit: 'contain', pointerEvents: 'none' }}
                               />
-                            ) : (
-                              docState.signatureName
-                            )}
+                            ) : null}
                           </div>
-                          <div
-                            contentEditable
-                            suppressContentEditableWarning
-                            onBlur={(e) =>
-                              setDocState((prev) => ({ ...prev, signatureName: e.currentTarget.textContent }))
-                            }
-                            style={{ fontWeight: 700, fontSize: '10.5pt', color: '#111827' }}
-                          >
+                          <div style={{ fontWeight: 700, fontSize: '10.5pt', color: '#111827' }}>
                             {docState.signatureName}
                           </div>
-                          <div
-                            contentEditable
-                            suppressContentEditableWarning
-                            onBlur={(e) =>
-                              setDocState((prev) => ({ ...prev, signatureTitle: e.currentTarget.textContent }))
-                            }
-                            style={{ fontSize: '9.5pt', color: '#111827', whiteSpace: 'pre-line' }}
-                          >
+                          <div style={{ fontSize: '9.5pt', color: '#111827', whiteSpace: 'pre-line' }}>
                             {docState.signatureTitle}
                           </div>
                         </div>
@@ -1173,15 +1154,12 @@ export default function DocumentEditor({
                   </div>
                   <div
                     style={{
-                      height: '10px',
+                      height: '12px',
                       backgroundColor: '#a3c614',
                       marginTop: '10px',
                       marginLeft: `-${c.marginLeft}mm`,
                       marginRight: `-${c.marginRight}mm`,
-                      marginBottom:
-                        docState.templateId === 'experience-letter' || docState.templateId === 'relieving-letter'
-                          ? '-28mm'
-                          : `-${c.marginBottom}mm`,
+                      marginBottom: '0px',
                     }}
                   />
                 </div>
