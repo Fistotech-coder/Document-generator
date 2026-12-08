@@ -834,7 +834,11 @@ export default function DocumentEditor({
 
                   {/* Body Blocks */}
                   <div>
-                    {pageBlocks.map((block) => (
+                    {pageBlocks.map((block) => {
+                      if (docState.templateId === 'appraisal-letter' && (block.id === 'a7' || block.id === 'a8')) {
+                        return null;
+                      }
+                      return (
                       <div
                         key={block.id}
                         className="group relative"
@@ -869,7 +873,23 @@ export default function DocumentEditor({
                               textUnderlineOffset: '4px',
                             }}
                           >
-                            {renderFormattedText(interpolate(block.text, docState.fields))}
+                            {docState.templateId === 'experience-letter' && block.id === 'e6' ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: '155px 16px 1fr', rowGap: '2px' }}>
+                                <span>Candidate Name</span><span>:</span><span>{docState.fields.employeeName}</span>
+                                <span>Work Position</span><span>:</span><span>{docState.fields.designation}</span>
+                                <span>Date of Joining</span><span>:</span><span>{formatDate(docState.fields.joiningDate)}</span>
+                                <span>Date of Relieving</span><span>:</span><span>{formatDate(docState.fields.relievingDate)}</span>
+                                <span>Experience</span><span>:</span><span>{docState.fields.totalExperience}</span>
+                              </div>
+                            ) : docState.templateId === 'appraisal-letter' && block.id === 'a6' ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: '145px 16px 1fr', rowGap: '6px' }}>
+                                <span>Current Salary</span><span>:</span><span>Rs.{docState.fields.currentSalary}</span>
+                                <span>Revised Salary</span><span>:</span><span>Rs.{docState.fields.revisedSalary}</span>
+                                <span>Revised CTC</span><span>:</span><span>Rs.{docState.fields.revisedAnnualCTC}</span>
+                              </div>
+                            ) : docState.templateId === 'appraisal-letter' && (block.id === 'a7' || block.id === 'a8') ? null : (
+                              renderFormattedText(interpolate(block.text, docState.fields))
+                            )}
                           </h2>
                         ) : block.type === 'bullet' ? (
                           <div style={{ display: 'flex', gap: '8px', paddingLeft: '12px' }}>
@@ -887,7 +907,23 @@ export default function DocumentEditor({
                                 textAlign: c.textAlign,
                               }}
                             >
-                              {renderFormattedText(interpolate(block.text, docState.fields))}
+                              {docState.templateId === 'experience-letter' && block.id === 'e6' ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: '155px 16px 1fr', rowGap: '2px' }}>
+                                <span>Candidate Name</span><span>:</span><span>{docState.fields.employeeName}</span>
+                                <span>Work Position</span><span>:</span><span>{docState.fields.designation}</span>
+                                <span>Date of Joining</span><span>:</span><span>{formatDate(docState.fields.joiningDate)}</span>
+                                <span>Date of Relieving</span><span>:</span><span>{formatDate(docState.fields.relievingDate)}</span>
+                                <span>Experience</span><span>:</span><span>{docState.fields.totalExperience}</span>
+                              </div>
+                            ) : docState.templateId === 'appraisal-letter' && block.id === 'a6' ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: '145px 16px 1fr', rowGap: '6px' }}>
+                                <span>Current Salary</span><span>:</span><span>Rs.{docState.fields.currentSalary}</span>
+                                <span>Revised Salary</span><span>:</span><span>Rs.{docState.fields.revisedSalary}</span>
+                                <span>Revised CTC</span><span>:</span><span>Rs.{docState.fields.revisedAnnualCTC}</span>
+                              </div>
+                            ) : docState.templateId === 'appraisal-letter' && (block.id === 'a7' || block.id === 'a8') ? null : (
+                              renderFormattedText(interpolate(block.text, docState.fields))
+                            )}
                             </div>
                           </div>
                         ) : (
@@ -906,7 +942,23 @@ export default function DocumentEditor({
                               maxWidth: docState.templateId === 'relieving-letter' && block.id === 'r1b' ? '310px' : undefined,
                             }}
                           >
-                            {renderFormattedText(interpolate(block.text, docState.fields))}
+                            {docState.templateId === 'experience-letter' && block.id === 'e6' ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: '155px 16px 1fr', rowGap: '2px' }}>
+                                <span>Candidate Name</span><span>:</span><span>{docState.fields.employeeName}</span>
+                                <span>Work Position</span><span>:</span><span>{docState.fields.designation}</span>
+                                <span>Date of Joining</span><span>:</span><span>{formatDate(docState.fields.joiningDate)}</span>
+                                <span>Date of Relieving</span><span>:</span><span>{formatDate(docState.fields.relievingDate)}</span>
+                                <span>Experience</span><span>:</span><span>{docState.fields.totalExperience}</span>
+                              </div>
+                            ) : docState.templateId === 'appraisal-letter' && block.id === 'a6' ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: '145px 16px 1fr', rowGap: '6px' }}>
+                                <span>Current Salary</span><span>:</span><span>Rs.{docState.fields.currentSalary}</span>
+                                <span>Revised Salary</span><span>:</span><span>Rs.{docState.fields.revisedSalary}</span>
+                                <span>Revised CTC</span><span>:</span><span>Rs.{docState.fields.revisedAnnualCTC}</span>
+                              </div>
+                            ) : docState.templateId === 'appraisal-letter' && (block.id === 'a7' || block.id === 'a8') ? null : (
+                              renderFormattedText(interpolate(block.text, docState.fields))
+                            )}
                           </p>
                         )}
                         <button
@@ -924,7 +976,8 @@ export default function DocumentEditor({
                           <Trash2 size={13} />
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
 
                     {/* Payslip Table (only on Page 1 of Payslip) */}
                     {docState.templateId === 'payslip' && pageIdx === 0 && payslipSummary && (
@@ -938,6 +991,7 @@ export default function DocumentEditor({
                                 backgroundColor: c.netPayBgColor || '#bbf7d0',
                                 padding: '8px 12px',
                                 borderBottom: '1.5px solid #000000',
+                                textAlign: 'right',
                               }}
                             >
                               <div contentEditable suppressContentEditableWarning style={{ fontWeight: 700, fontSize: '11.5pt' }}>
@@ -947,15 +1001,17 @@ export default function DocumentEditor({
                                 Employee Net Pay
                               </div>
                             </div>
-                            <div style={{ padding: '8px 4px', fontSize: '10pt', lineHeight: 1.6 }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Paid days</span>
-                                <span>: &nbsp; {docState.fields.paidDays}</span>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>LOP days</span>
-                                <span>: &nbsp; {docState.fields.lopDays}</span>
-                              </div>
+                            <div
+                              style={{
+                                padding: '8px 4px',
+                                fontSize: '10pt',
+                                lineHeight: 1.6,
+                                display: 'grid',
+                                gridTemplateColumns: '1fr 16px 45px',
+                              }}
+                            >
+                              <span>Paid days</span><span>:</span><span style={{ textAlign: 'right' }}>{docState.fields.paidDays}</span>
+                              <span>LOP days</span><span>:</span><span style={{ textAlign: 'right' }}>{docState.fields.lopDays}</span>
                             </div>
                           </div>
                         </div>
@@ -965,11 +1021,11 @@ export default function DocumentEditor({
                           <div style={{ fontWeight: 700, fontSize: '13.5pt', marginBottom: '6px' }}>
                             Employee Summary
                           </div>
-                          <div style={{ lineHeight: 1.65, fontSize: '10.5pt' }}>
-                            <div>Employee Name &nbsp;: &nbsp; {docState.fields.employeeName}</div>
-                            <div>Employee ID &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp; {docState.fields.employeeId}</div>
-                            <div>Designation &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp; {docState.fields.designation}</div>
-                            <div>Pay Month &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: &nbsp; {docState.fields.payMonth}</div>
+                          <div style={{ lineHeight: 1.65, fontSize: '10.5pt', display: 'grid', gridTemplateColumns: '155px 16px 1fr' }}>
+                            <span>Employee Name</span><span>:</span><span style={{ fontWeight: 700 }}>{docState.fields.employeeName}</span>
+                            <span>Employee ID</span><span>:</span><span style={{ fontWeight: 700 }}>{docState.fields.employeeId}</span>
+                            <span>Designation</span><span>:</span><span style={{ fontWeight: 700 }}>{docState.fields.designation}</span>
+                            <span>Pay Month</span><span>:</span><span style={{ fontWeight: 700 }}>{docState.fields.payMonth}</span>
                           </div>
                         </div>
 
@@ -1030,6 +1086,7 @@ export default function DocumentEditor({
                         {/* Net Salary Box */}
                         <div
                           style={{
+                            backgroundColor: '#e0e0e0',
                             border: '1.5px solid #000000',
                             padding: '10px 16px',
                             marginBottom: '10px',

@@ -221,7 +221,7 @@ export const TEMPLATES = [
       reportingManager: 'Ms. Atchaya R (Project Head)',
     },
     defaultBlocks: [
-      { id: 'i0', type: 'paragraph', text: '**{{candidateName}}**\n**{{address}}**' },
+      { id: 'i0', type: 'paragraph', text: '**{{candidateName}}**\n{{address}}' },
       { id: 'i1', type: 'paragraph', text: 'Dear **{{candidateName}}**,' },
       {
         id: 'i2',
