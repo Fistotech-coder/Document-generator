@@ -120,33 +120,6 @@ export default function App() {
         className="bg-white border-b border-slate-200 flex items-center justify-between shrink-0"
       >
         <img src="/fisto-logo.png" alt="FIST-O TECH PVT LTD" style={{ height: '2.6vw' }} className="object-contain" />
-
-        <button
-          onClick={() => setView('drive')}
-          style={{
-            padding: '0.45vw 0.9vw',
-            gap: '0.45vw',
-            borderRadius: '0.45vw',
-            fontSize: '0.78vw',
-          }}
-          className={`flex items-center font-medium border cursor-pointer ${
-            isDriveConnected
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-              : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-          }`}
-        >
-          {isDriveConnected ? (
-            <>
-              <Cloud style={{ width: '0.95vw', height: '0.95vw' }} />
-              <span className="max-w-[12vw] truncate">{driveAuth.email}</span>
-            </>
-          ) : (
-            <>
-              <CloudOff style={{ width: '0.95vw', height: '0.95vw' }} />
-              <span>Google Drive</span>
-            </>
-          )}
-        </button>
       </header>
 
       <main style={{ padding: '2.2vw 2.5vw' }} className="flex-1 overflow-y-auto">

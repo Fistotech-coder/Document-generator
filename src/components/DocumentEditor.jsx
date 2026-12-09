@@ -51,6 +51,7 @@ import {
   listDriveFolders,
   createDriveFolder,
   uploadFileToDrive,
+  uploadToFistoDrive,
   TEMPLATE_TO_FOLDER_MAP,
 } from '../utils/googleDrive';
 
@@ -629,10 +630,6 @@ export default function DocumentEditor({
   };
 
   const handleUploadToDrive = async () => {
-    if (!driveAuth?.accessToken || driveAuth.expired) {
-      setUploadError('Google Drive is not connected. Please connect your account first.');
-      return;
-    }
     try {
       setUploading(true);
       setUploadError('');
@@ -656,16 +653,25 @@ export default function DocumentEditor({
         }
       }
 
-      const res = await uploadFileToDrive(driveAuth.accessToken, {
-        blob,
-        fileName,
-        mimeType,
-        folderId: selectedFolderId || undefined,
-        onProgress: (pct) => setUploadProgress(pct),
-      });
-
-      setUploadResult(res);
-      showToast(`Uploaded ${res.name} to Google Drive!`);
+      if (driveAuth?.accessToken && !driveAuth.expired) {
+        const res = await uploadFileToDrive(driveAuth.accessToken, {
+          blob,
+          fileName,
+          mimeType,
+          folderId: selectedFolderId || undefined,
+          onProgress: (pct) => setUploadProgress(pct),
+        });
+        setUploadResult(res);
+        showToast(`Uploaded ${res.name} to Google Drive!`);
+      } else {
+        const res = await uploadToFistoDrive({
+          blob,
+          fileName,
+          onProgress: (pct) => setUploadProgress(pct),
+        });
+        setUploadResult(res);
+        showToast(`Uploaded ${res.name} to ${res.folder_name || 'Fisto Drive'}!`);
+      }
     } catch (err) {
       setUploadError(err.message || 'Upload failed');
     } finally {
@@ -1535,6 +1541,7 @@ export default function DocumentEditor({
                 <div>
 
                   <div
+                    data-pdf-footer="true"
                     style={{
                       paddingTop: '8px',
                       fontSize: '8.5pt',
@@ -1871,33 +1878,7 @@ export default function DocumentEditor({
               </button>
             </div>
 
-            {!driveAuth || !driveAuth.accessToken || driveAuth.expired ? (
-              <div
-                style={{ padding: '1vw', borderRadius: '0.5vw', gap: '0.6vw' }}
-                className="bg-amber-50 border border-amber-200 flex flex-col"
-              >
-                <div className="flex items-center" style={{ gap: '0.5vw' }}>
-                  <AlertCircle style={{ width: '1.1vw', height: '1.1vw' }} className="text-amber-600" />
-                  <span style={{ fontSize: '0.82vw' }} className="font-semibold text-amber-900">
-                    Google Drive is disconnected
-                  </span>
-                </div>
-                <p style={{ fontSize: '0.76vw' }} className="text-amber-800">
-                  Please connect your Google account in the Google Drive page to upload documents.
-                </p>
-                <button
-                  onClick={() => {
-                    setDriveModalOpen(false);
-                    onNavigateDrive();
-                  }}
-                  style={{ padding: '0.45vw 0.9vw', borderRadius: '0.4vw', fontSize: '0.78vw' }}
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-semibold w-fit cursor-pointer"
-                >
-                  Go to Google Drive Settings
-                </button>
-              </div>
-            ) : (
-              <>
+            <>
                 <div style={{ gap: '0.35vw' }} className="flex flex-col">
                   <label style={{ fontSize: '0.76vw' }} className="font-semibold text-slate-700">
                     Export Format
@@ -2025,7 +2006,6 @@ export default function DocumentEditor({
                   </button>
                 </div>
               </>
-            )}
           </div>
         </div>
       )}

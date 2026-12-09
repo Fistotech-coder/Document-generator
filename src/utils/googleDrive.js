@@ -84,6 +84,30 @@ export function connectGoogleDrive(clientId) {
   });
 }
 
+const FISTO_DRIVE_UPLOAD_URL =
+  'https://fist-o.com/fisto_drive_manager/backend/api/upload_endpoint.php?token=6b0616eb8b844c08c090a5de9c3a7587';
+const FISTO_DRIVE_PASSWORD = 'fisto@2026';
+
+export async function uploadToFistoDrive({ blob, fileName, onProgress }) {
+  if (onProgress) onProgress(30);
+  const fd = new FormData();
+  fd.append('file', blob, fileName);
+  fd.append('password', FISTO_DRIVE_PASSWORD);
+
+  const res = await fetch(FISTO_DRIVE_UPLOAD_URL, {
+    method: 'POST',
+    body: fd,
+  });
+
+  if (onProgress) onProgress(85);
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || data.error || 'Failed to upload to Fisto Drive');
+  }
+  if (onProgress) onProgress(100);
+  return data.file;
+}
+
 export function disconnectGoogleDrive(accessToken) {
   if (accessToken && window.google?.accounts?.oauth2) {
     try {

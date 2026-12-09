@@ -190,6 +190,8 @@ export async function generatePDFBlob(pagesContainer) {
       let prevEndX = null;
       let prevBrowserEndX = null;
       let prevHadTrailingSpace = false;
+      let lastFooterLineY = null;
+      let footerLineIdx = -1;
 
       while ((node = walker.nextNode())) {
         const rawText = node.nodeValue;
@@ -276,7 +278,16 @@ export async function generatePDFBlob(pagesContainer) {
 
             const browserX = (lr.left - pageRect.left) * scaleX;
             const browserEndX = (lr.right - pageRect.left) * scaleX;
-            const y = pdfHeight - (lr.bottom - pageRect.top) * scaleY + fontSizePt * 0.18;
+            let y = pdfHeight - (lr.bottom - pageRect.top) * scaleY + fontSizePt * 0.18;
+
+            const isFooter = Boolean(parent.closest('[data-pdf-footer="true"]'));
+            if (isFooter) {
+              if (lastFooterLineY === null || Math.abs(y - lastFooterLineY) > fontSizePt * 0.4) {
+                footerLineIdx += 1;
+                lastFooterLineY = y;
+              }
+              y += (2 - footerLineIdx) * 3;
+            }
 
             const isSameVisualLine =
               prevLineY !== null &&
