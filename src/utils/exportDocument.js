@@ -24,8 +24,10 @@ export async function generatePDFBlob(pagesContainer) {
   const pageElements = pagesContainer.querySelectorAll('.a4-page');
   if (!pageElements.length) throw new Error('No document pages found to export');
 
+  const firstEl = pageElements[0];
+  const isLandscape = firstEl.offsetWidth > firstEl.offsetHeight;
   const pdf = new jsPDF({
-    orientation: 'portrait',
+    orientation: isLandscape ? 'landscape' : 'portrait',
     unit: 'mm',
     format: 'a4',
     compress: true,
@@ -33,13 +35,14 @@ export async function generatePDFBlob(pagesContainer) {
 
   for (let i = 0; i < pageElements.length; i++) {
     const pageEl = pageElements[i];
+    const pageLandscape = pageEl.offsetWidth > pageEl.offsetHeight;
     const imgData = await toJpeg(pageEl, {
       quality: 0.95,
       pixelRatio: 2,
       backgroundColor: '#ffffff',
     });
-    if (i > 0) pdf.addPage();
-    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+    if (i > 0) pdf.addPage('a4', pageLandscape ? 'landscape' : 'portrait');
+    pdf.addImage(imgData, 'JPEG', 0, 0, pageLandscape ? 297 : 210, pageLandscape ? 210 : 297);
   }
 
   return pdf.output('blob');

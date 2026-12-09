@@ -103,53 +103,53 @@ export const TEMPLATES = [
       {
         id: 'o2',
         type: 'paragraph',
-        text: 'This has reference to the interview and the subsequent discussions you had with us. We are pleased to offer you appointment as **"{{designation}}"** in our organization starting from **{{joiningDate}}**, at your salary will be **INR.{{monthlySalary}}/- ({{salaryInWords}})** per month. No other benefits are provided.',
+        text: 'This has reference to the interview and the subsequent discussions you had with us. We are pleased to offer you an appointment as **"{{designation}}"** in our organization starting from **{{joiningDate}}**, and your salary will be **INR {{monthlySalary}}/- ({{salaryInWords}})** per month. No other benefits are provided.',
       },
       {
         id: 'o3',
         type: 'paragraph',
-        text: '1. You will be in probation for a period of three month from the date of joining. At the end of three month, if your performance is found satisfactory, your service will be confirmed, failing which, the probation period be either extended, at the discretion of the management or may be dispensed with earlier. Unless confirmed in writing, you will be considered a probationer after the completion of the initial or extended probation period. Your service is liable to be terminated without any notice or wages in thereof the initial or extended period of probation.',
+        text: '1. You will be on probation for a period of three months from the date of joining. At the end of three months, if your performance is found satisfactory, your service will be confirmed, failing which, the probation period may either be extended at the discretion of the management, or dispensed with earlier. Unless confirmed in writing, you will continue to be considered a probationer even after the completion of the initial or extended probation period. Your service is liable to be terminated without any notice or wages in lieu thereof during the initial or extended period of probation.',
       },
       {
         id: 'o4',
         type: 'paragraph',
-        text: '2. Your Place of posting will be at our office located at **11/12, Sundaram Brothers layout, Ramanathapuram, Coimbatore - 641 045, TAMILNADU (INDIA).** You are liable to transferred to any of our offices or affiliated entities whether in existence or which may come into existence hereinafter. In case you are transferred to a place is located in city other than your current place of work, it will be your responsibility to make arrangement for your residential accommodation/other arrangement if any. Also, the management can shift the place/places of working anywhere in India and in those events, you will have to make compliance for working at the new places of work.',
+        text: '2. Your place of posting will be at our office located at **11/12, Sundaram Brothers Layout, Ramanathapuram, Coimbatore - 641 045, Tamil Nadu, India.** You are liable to be transferred to any of our offices or affiliated entities, whether currently in existence or established hereinafter. In case you are transferred to a place that is located in a city other than your current place of work, it will be your responsibility to make arrangements for your residential accommodation and other necessities, if any. Also, the management can shift the place/places of work anywhere in India, and in such events, you will have to comply with the requirement to work at the new place of work.',
       },
       {
         id: 'o5',
         type: 'paragraph',
-        text: '3. For going on duty outside places of employment you shall be governed by TA/DA rules of company.',
+        text: '3. When traveling on official duty outside your place of employment, you shall be governed by the TA/DA rules of the company.',
       },
       {
         id: 'o6',
         type: 'paragraph',
-        text: '4. You will work under the supervision of such officers as may be decided upon by the managements from the time to time. You shall diligently and satisfactorily carry out instruction given to you by your superiors in connection with the work assigned to you to the best of your skill and ability.',
+        text: '4. You will work under the supervision of such officers as may be decided upon by the management from time to time. You shall diligently and satisfactorily carry out instructions given to you by your superiors in connection with the work assigned to you, to the best of your skill and ability.',
       },
       {
         id: 'o7',
         type: 'paragraph',
-        text: '5. You will employ yourself efficiently to the best of your ability, will devote your whole time to the work of the company and will not engage yourself directly or indirectly either honorary or on remuneration any service, trade, business, vocation or occupation without prior approval of the management.',
+        text: '5. You will employ yourself efficiently to the best of your ability, will devote your whole time to the work of the company, and will not engage yourself, directly or indirectly, either on an honorary basis or for remuneration, in any service, trade, business, vocation, or occupation without the prior approval of the management.',
       },
       { id: 'o8', type: 'page-break', text: '' },
       {
         id: 'o9',
         type: 'paragraph',
-        text: '6. You will be bound by rules and regulations enforced by the management from time to time in relation to conduct, discipline, medical leave, holidays or any matter relating to service conditions which will be deemed as rules, regulations and order in the part of terms of employment. Unless excluded, you will abide by and be governed by the settlement and awards in operation and in existence.',
+        text: '6. You will be bound by rules and regulations enforced by the management from time to time in relation to conduct, discipline, medical leave, holidays, or any matter relating to service conditions, which will be deemed to be rules, regulations, and orders forming part of the terms of employment. Unless excluded, you will abide by and be governed by the settlements and awards in operation and in existence.',
       },
       {
         id: 'o10',
         type: 'paragraph',
-        text: '7. That during the tenure of service, you will keep your emoluments secret from other member of this organization and will treat all information coming to you as strictly confidential and the information contained in all document and paper and other matter relating to the company will not be divulged by you to any other person other than those of the management.',
+        text: '7. During the tenure of your service, you will keep your emoluments secret from other members of this organization and will treat all information coming to you as strictly confidential. Furthermore, the information contained in all documents, papers, and other matters relating to the company shall not be divulged by you to any person other than the management.',
       },
       {
         id: 'o11',
         type: 'paragraph',
-        text: "8. Either party may terminate the employment with 45 to 60 days' notice, which may vary depending on the assigned project, or by providing salary in lieu of notice.",
+        text: "8. Either party may terminate the employment by giving 45 to 60 days' written notice, which may vary depending on the assigned project, or by providing salary in lieu of notice.",
       },
       {
         id: 'o12',
         type: 'paragraph',
-        text: "9. The appointment is based on the information given by you to us in your appointment/personal data form and otherwise, and shall be considered null and void if a material error/suppression in the company's opinion is discovered therein at any time.",
+        text: "9. The appointment is based on the information given by you to us in your appointment or personal data form and otherwise, and shall be considered null and void if a material error or suppression, in the company's opinion, is discovered therein at any time.",
       },
       {
         id: 'o13',
@@ -169,17 +169,17 @@ export const TEMPLATES = [
       {
         id: 'o16',
         type: 'paragraph',
-        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(b) Copies of educational qualification certificate and mark-sheet of all examinations passed.',
+        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(b) Copies of educational qualification certificates and mark sheets of all examinations passed.',
       },
       {
         id: 'o17',
         type: 'paragraph',
-        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(c) Copies of experience certificate and Relieving letter of previous Company if not a fresher.',
+        text: '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0(c) Copies of experience certificates and the relieving letter from your previous company, if applicable',
       },
       {
         id: 'o18',
         type: 'paragraph',
-        text: 'We welcome you to our organization and look forward to your contribution for its success and growth.',
+        text: 'We welcome you to our organization and look forward to your valuable contribution to its success and growth',
       },
       {
         id: 'o19',

@@ -32,6 +32,7 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import { getTemplateById, DEFAULT_CUSTOMIZATION } from '../data/templates';
+import certificateBg from '../assets/internship-certificate.png';
 import {
   numberToIndianWords,
   calculateExperience,
@@ -188,6 +189,7 @@ export default function DocumentEditor({
   const [activeBlockId, setActiveBlockId] = useState(null);
   const [draggingBlockId, setDraggingBlockId] = useState(null);
   const blockDragRef = useRef({ x: 0, y: 0, origX: 0, origY: 0 });
+  const [resizingBlock, setResizingBlock] = useState(null); // { id, axis: 'x' | 'y', startPos, origSize }
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -224,6 +226,17 @@ export default function DocumentEditor({
       ...prev,
       customization: { ...prev.customization, [key]: value },
     }));
+  };
+
+  const applyTextAlign = (align) => {
+    if (activeBlockId) {
+      updateWithHistory((prev) => ({
+        ...prev,
+        blocks: prev.blocks.map((b) => (b.id === activeBlockId ? { ...b, textAlign: align } : b)),
+      }));
+      return;
+    }
+    updateCustomization('textAlign', align);
   };
 
   const applyInlineOrGlobal = (command, key) => {
@@ -336,6 +349,64 @@ export default function DocumentEditor({
       window.removeEventListener('mouseup', onUp);
     };
   }, [draggingBlockId, setDocState]);
+
+  const onBlockResizeStart = (e, block, edge) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget.parentElement;
+    const origSize =
+      edge === 'left' || edge === 'right'
+        ? el.offsetWidth
+        : edge === 'top'
+        ? block.paddingTop || 0
+        : el.offsetHeight;
+    const origOffset = block.offset || { x: 0, y: 0 };
+    setResizingBlock({
+      id: block.id,
+      edge,
+      startPos: edge === 'left' || edge === 'right' ? e.clientX : e.clientY,
+      origSize,
+      origOffset,
+    });
+  };
+
+  useEffect(() => {
+    if (!resizingBlock) return;
+    const onMove = (e) => {
+      const { id, edge, startPos, origSize, origOffset } = resizingBlock;
+      const currentPos = edge === 'left' || edge === 'right' ? e.clientX : e.clientY;
+      const rawDelta = currentPos - startPos;
+      const isStartEdge = edge === 'left' || edge === 'top';
+      const sizeDelta = isStartEdge ? -rawDelta : rawDelta;
+      const minVal = edge === 'top' ? 0 : 80;
+      const newSize = Math.max(minVal, origSize + sizeDelta);
+      const actualDelta = newSize - origSize;
+
+      setDocState((prev) => ({
+        ...prev,
+        blocks: prev.blocks.map((b) => {
+          if (b.id !== id) return b;
+          if (edge === 'left') {
+            return { ...b, width: newSize, offset: { ...origOffset, x: origOffset.x - actualDelta } };
+          }
+          if (edge === 'right') {
+            return { ...b, width: newSize };
+          }
+          if (edge === 'top') {
+            return { ...b, paddingTop: newSize, offset: { ...origOffset, y: origOffset.y - actualDelta } };
+          }
+          return { ...b, minHeight: newSize };
+        }),
+      }));
+    };
+    const onUp = () => setResizingBlock(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [resizingBlock, setDocState]);
 
   const updateActiveBlockOffset = (axis, val) => {
     if (!activeBlockId) return;
@@ -756,23 +827,221 @@ export default function DocumentEditor({
           className="flex-1 bg-slate-200/80 overflow-y-auto flex flex-col items-center"
         >
           {/* A4 Pages */}
-          <div ref={previewRef} className="a4-pages-container">
+          <div
+            ref={previewRef}
+            className="a4-pages-container"
+            style={isCertificate ? { zoom: 0.72 } : undefined}
+          >
             {pages.map((pageBlocks, pageIdx) => (
               <div
                 key={pageIdx}
                 className="a4-page"
-                style={{
-                  fontFamily: c.fontFamily,
-                  fontSize: `${c.fontSize}pt`,
-                  color: c.textColor,
-                  lineHeight: c.lineHeight,
-                  paddingTop: `${c.marginTop}mm`,
-                  paddingBottom: '0mm',
-                  paddingLeft: `${c.marginLeft}mm`,
-                  paddingRight: `${c.marginRight}mm`,
-                  border: isCertificate ? '6px double #b45309' : 'none',
-                }}
+                style={
+                  isCertificate
+                    ? {
+                        width: '297mm',
+                        minHeight: '210mm',
+                        height: '210mm',
+                        backgroundColor: '#ffffff',
+                        backgroundImage: `url(${certificateBg})`,
+                        backgroundSize: '100% 100%',
+                        backgroundRepeat: 'no-repeat',
+                        backgroundPosition: 'center',
+                        fontFamily: c.fontFamily,
+                        color: '#111827',
+                        padding: 0,
+                        border: 'none',
+                        position: 'relative',
+                        overflow: 'hidden',
+                      }
+                    : {
+                        fontFamily: c.fontFamily,
+                        fontSize: `${c.fontSize}pt`,
+                        color: c.textColor,
+                        lineHeight: c.lineHeight,
+                        paddingTop: `${c.marginTop}mm`,
+                        paddingBottom: '0mm',
+                        paddingLeft: `${c.marginLeft}mm`,
+                        paddingRight: `${c.marginRight}mm`,
+                        border: 'none',
+                      }
+                }
               >
+                {isCertificate ? (
+                  (() => {
+                    const fmtCertDate = (val) => {
+                      if (!val) return '';
+                      const m = String(val).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                      return m ? `${m[3]}-${m[2]}-${m[1].slice(2)}` : val;
+                    };
+                    const internName = docState.fields.internName || 'PRIYA K';
+                    const internId = docState.fields.internId || 'FSTINT0925';
+                    const role = docState.fields.internshipRole || 'Junior Developer';
+                    const start = fmtCertDate(docState.fields.startDate || '2025-07-30');
+                    const end = fmtCertDate(docState.fields.endDate || '2025-10-31');
+                    const duration = docState.fields.duration || '3 Months';
+                    const issueDate = fmtCertDate(docState.fields.issueDate || '2025-10-31');
+                    const internNameTitle = internName
+                      .toLowerCase()
+                      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+                    return (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          position: 'relative',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'flex-start',
+                          padding: '24mm 22mm 12mm',
+                          boxSizing: 'border-box',
+                          textAlign: 'center',
+                        }}
+                      >
+                        {/* Top-Left Logo */}
+                        <div style={{ position: 'absolute', top: '8mm', left: '16mm' }}>
+                          <img
+                            src="/fisto-logo.png"
+                            alt="FIST-O TECH PVT LTD"
+                            style={{ height: `${Math.max(62, c.logoSize)}px`, objectFit: 'contain' }}
+                          />
+                        </div>
+
+                        {/* Certificate Title */}
+                        <div style={{ marginTop: '2mm' }}>
+                          <div
+                            style={{
+                              fontFamily: "'Times New Roman', Georgia, serif",
+                              fontSize: '30pt',
+                              fontWeight: 400,
+                              letterSpacing: '2.5px',
+                              color: '#111827',
+                              lineHeight: 1.15,
+                            }}
+                          >
+                            INTERNSHIP
+                          </div>
+                          <div
+                            style={{
+                              fontFamily: "'Times New Roman', Georgia, serif",
+                              fontSize: '44pt',
+                              fontWeight: 400,
+                              letterSpacing: '3.5px',
+                              color: '#111827',
+                              lineHeight: 1.08,
+                              marginTop: '4px',
+                            }}
+                          >
+                            CERTIFICATE
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '13pt',
+                              color: '#4b5563',
+                              marginTop: '10px',
+                            }}
+                          >
+                            This is to certify that
+                          </div>
+                        </div>
+
+                        {/* Intern Name & ID */}
+                        <div style={{ marginTop: '42px' }}>
+                          <div
+                            style={{
+                              fontSize: '25pt',
+                              fontWeight: 400,
+                              color: '#374151',
+                              letterSpacing: '0.5px',
+                              textTransform: 'uppercase',
+                            }}
+                          >
+                            {internName}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '11pt',
+                              color: '#4b5563',
+                              marginTop: '2px',
+                            }}
+                          >
+                            ({internId})
+                          </div>
+                        </div>
+
+                        {/* Completion Details */}
+                        <div
+                          style={{
+                            marginTop: '36px',
+                            fontSize: '14pt',
+                            lineHeight: 1.55,
+                            color: '#374151',
+                            maxWidth: '235mm',
+                          }}
+                        >
+                          has successfully completed a <strong>{role}</strong> Internship at{' '}
+                          <strong style={{ letterSpacing: '0.3px' }}>FISTO TECH PRIVATE LIMITED</strong>
+                          <br />
+                          from <strong>{start}</strong> to <strong>{end}</strong> &nbsp;a duration of {duration}.
+                        </div>
+
+                        {/* Performance & Appreciation */}
+                        <div
+                          style={{
+                            marginTop: '30px',
+                            fontSize: '11pt',
+                            fontWeight: 600,
+                            lineHeight: 1.6,
+                            color: '#374151',
+                            maxWidth: '225mm',
+                          }}
+                        >
+                          The intern demonstrated a strong commitment to learning, actively engaging in real-time development challenges
+                          <br />
+                          and contributing to practical software solutions under the guidance of the team.
+                        </div>
+
+                        <div
+                          style={{
+                            marginTop: '20px',
+                            fontSize: '10.5pt',
+                            color: '#4b5563',
+                          }}
+                        >
+                          We appreciate &nbsp;<strong style={{ color: '#374151' }}>{internNameTitle}</strong> contributions and we wish all the best in future endeavors.
+                        </div>
+
+                        {/* Bottom-Right Signature & Date */}
+                        <div
+                          style={{
+                            position: 'absolute',
+                            right: '26mm',
+                            bottom: '10mm',
+                            textAlign: 'center',
+                            color: '#111827',
+                          }}
+                        >
+                          {docState.signatureImage && (
+                            <img
+                              src={docState.signatureImage}
+                              alt="Signature"
+                              style={{ height: '42px', objectFit: 'contain', margin: '0 auto 2px' }}
+                            />
+                          )}
+                          <div style={{ fontSize: '13.5pt', fontWeight: 500, letterSpacing: '0.5px' }}>
+                            {docState.signatureName || 'MANAGER'}
+                          </div>
+                          <div style={{ fontSize: '12pt', marginTop: '2px' }}>
+                            DATE : {issueDate}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                <>
                 {/* Header */}
                 <div>
                   {/* Top Lime-Green Bar */}
@@ -854,6 +1123,8 @@ export default function DocumentEditor({
                               ? '22px'
                               : `${c.paragraphSpacing}px`,
                           transform: block.offset ? `translate(${block.offset.x}px, ${block.offset.y}px)` : undefined,
+                          width: block.width ? `${block.width}px` : undefined,
+                          minHeight: block.minHeight ? `${block.minHeight}px` : undefined,
                         }}
                       >
                         {block.type === 'heading' ? (
@@ -865,7 +1136,7 @@ export default function DocumentEditor({
                             style={{
                               fontSize: '14.5pt',
                               fontWeight: 700,
-                              textAlign: 'center',
+                              textAlign: block.textAlign || 'center',
                               color: '#000000',
                               marginTop: '6px',
                               marginBottom: '28px',
@@ -904,7 +1175,7 @@ export default function DocumentEditor({
                                 fontWeight: c.bold ? 700 : 400,
                                 fontStyle: c.italic ? 'italic' : 'normal',
                                 textDecoration: c.underline ? 'underline' : 'none',
-                                textAlign: c.textAlign,
+                                textAlign: block.textAlign || c.textAlign,
                               }}
                             >
                               {docState.templateId === 'experience-letter' && block.id === 'e6' ? (
@@ -937,9 +1208,14 @@ export default function DocumentEditor({
                               fontWeight: c.bold ? 700 : 400,
                               fontStyle: c.italic ? 'italic' : 'normal',
                               textDecoration: c.underline ? 'underline' : 'none',
-                              textAlign: isCertificate ? 'center' : c.textAlign,
+                              textAlign: block.textAlign || (isCertificate ? 'center' : c.textAlign),
                               whiteSpace: 'pre-line',
-                              maxWidth: docState.templateId === 'relieving-letter' && block.id === 'r1b' ? '310px' : undefined,
+                              maxWidth:
+                                docState.templateId === 'relieving-letter' && block.id === 'r1b' && !block.width
+                                  ? '310px'
+                                  : undefined,
+                              minHeight: block.minHeight ? `${block.minHeight}px` : undefined,
+                              paddingTop: block.paddingTop ? `${block.paddingTop}px` : undefined,
                             }}
                           >
                             {docState.templateId === 'experience-letter' && block.id === 'e6' ? (
@@ -975,6 +1251,62 @@ export default function DocumentEditor({
                         >
                           <Trash2 size={13} />
                         </button>
+                        {activeBlockId === block.id && (
+                          <>
+                            <div
+                              onMouseDown={(e) => onBlockResizeStart(e, block, 'left')}
+                              title="Drag left border to resize width"
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: '-5px',
+                                width: '10px',
+                                height: '100%',
+                                cursor: 'ew-resize',
+                                zIndex: 10,
+                              }}
+                            />
+                            <div
+                              onMouseDown={(e) => onBlockResizeStart(e, block, 'right')}
+                              title="Drag right border to resize width"
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                right: '-5px',
+                                width: '10px',
+                                height: '100%',
+                                cursor: 'ew-resize',
+                                zIndex: 10,
+                              }}
+                            />
+                            <div
+                              onMouseDown={(e) => onBlockResizeStart(e, block, 'top')}
+                              title="Drag top border to resize height"
+                              style={{
+                                position: 'absolute',
+                                left: 0,
+                                top: '-5px',
+                                width: '100%',
+                                height: '10px',
+                                cursor: 'ns-resize',
+                                zIndex: 10,
+                              }}
+                            />
+                            <div
+                              onMouseDown={(e) => onBlockResizeStart(e, block, 'bottom')}
+                              title="Drag bottom border to resize height"
+                              style={{
+                                position: 'absolute',
+                                left: 0,
+                                bottom: '-5px',
+                                width: '100%',
+                                height: '10px',
+                                cursor: 'ns-resize',
+                                zIndex: 10,
+                              }}
+                            />
+                          </>
+                        )}
                       </div>
                       );
                     })}
@@ -1220,6 +1552,8 @@ export default function DocumentEditor({
                     }}
                   />
                 </div>
+                </>
+                )}
               </div>
             ))}
           </div>
@@ -1316,10 +1650,13 @@ export default function DocumentEditor({
                 return (
                   <button
                     key={a.id}
-                    onClick={() => updateCustomization('textAlign', a.id)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyTextAlign(a.id)}
                     style={{ padding: '0.38vw', borderRadius: '0.35vw' }}
                     className={`flex-1 flex justify-center border cursor-pointer ${
-                      c.textAlign === a.id
+                      (activeBlockId
+                        ? docState.blocks.find((b) => b.id === activeBlockId)?.textAlign || c.textAlign
+                        : c.textAlign) === a.id
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-slate-50 border-slate-200'
                     }`}
