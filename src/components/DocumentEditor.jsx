@@ -560,14 +560,19 @@ export default function DocumentEditor({
     try {
       setExporting(true);
       const filename = generateProfessionalFilename(docState.templateId, docState.fields, format);
+      let finalFilename = filename;
       let blob;
       if (format === 'pdf') {
         blob = await generatePDFBlob(previewRef.current);
       } else if (format === 'jpg') {
-        blob = await generateImageBlob(previewRef.current);
+        const folderName = filename.replace(/\.jpg$/i, '');
+        blob = await generateImageBlob(previewRef.current, folderName);
+        if (blob.type === 'application/zip') {
+          finalFilename = `${folderName}.zip`;
+        }
       }
-      downloadBlob(blob, filename);
-      showToast(`Downloaded ${filename}`);
+      downloadBlob(blob, finalFilename);
+      showToast(`Downloaded ${finalFilename}`);
     } catch (err) {
       showToast(err.message || 'Export failed', 'error');
     } finally {
@@ -633,7 +638,7 @@ export default function DocumentEditor({
       setUploadError('');
       setUploadProgress(10);
 
-      const fileName = generateProfessionalFilename(docState.templateId, docState.fields, driveFormat);
+      let fileName = generateProfessionalFilename(docState.templateId, docState.fields, driveFormat);
       let blob;
       let mimeType = 'application/pdf';
 
@@ -641,8 +646,14 @@ export default function DocumentEditor({
         blob = await generatePDFBlob(previewRef.current);
         mimeType = 'application/pdf';
       } else if (driveFormat === 'jpg') {
-        blob = await generateImageBlob(previewRef.current);
-        mimeType = 'image/jpeg';
+        const folderName = fileName.replace(/\.jpg$/i, '');
+        blob = await generateImageBlob(previewRef.current, folderName);
+        if (blob.type === 'application/zip') {
+          fileName = `${folderName}.zip`;
+          mimeType = 'application/zip';
+        } else {
+          mimeType = 'image/jpeg';
+        }
       }
 
       const res = await uploadFileToDrive(driveAuth.accessToken, {

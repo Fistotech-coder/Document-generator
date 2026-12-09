@@ -2,6 +2,7 @@ import { toJpeg } from 'html-to-image';
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { saveAs } from 'file-saver';
+import JSZip from 'jszip';
 import inter400Url from '../assets/fonts/Inter-Regular.ttf?url';
 import inter500Url from '../assets/fonts/Inter-Medium.ttf?url';
 import inter600Url from '../assets/fonts/Inter-SemiBold.ttf?url';
@@ -309,9 +310,9 @@ export async function generatePDFBlob(pagesContainer) {
   }
 }
 
-export async function generateImageBlob(pagesContainer) {
-  const pageEl = pagesContainer.querySelector('.a4-page');
-  if (!pageEl) throw new Error('No document page found to export');
+export async function generateImageBlob(pagesContainer, folderName = 'Document_Pages') {
+  const pageElements = pagesContainer.querySelectorAll('.a4-page');
+  if (!pageElements.length) throw new Error('No document page found to export');
 
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
@@ -321,13 +322,30 @@ export async function generateImageBlob(pagesContainer) {
   pagesContainer.style.zoom = '1';
 
   try {
-    const dataUrl = await toJpeg(pageEl, {
-      quality: 1.0,
-      pixelRatio: 3,
-      backgroundColor: '#ffffff',
-    });
-    const res = await fetch(dataUrl);
-    return res.blob();
+    if (pageElements.length === 1) {
+      const dataUrl = await toJpeg(pageElements[0], {
+        quality: 1.0,
+        pixelRatio: 3,
+        backgroundColor: '#ffffff',
+      });
+      const res = await fetch(dataUrl);
+      return res.blob();
+    }
+
+    const zip = new JSZip();
+    const folder = zip.folder(folderName);
+
+    for (let i = 0; i < pageElements.length; i++) {
+      const dataUrl = await toJpeg(pageElements[i], {
+        quality: 1.0,
+        pixelRatio: 3,
+        backgroundColor: '#ffffff',
+      });
+      const base64Data = dataUrl.split(',')[1];
+      folder.file(`Page_${i + 1}.jpg`, base64Data, { base64: true });
+    }
+
+    return await zip.generateAsync({ type: 'blob' });
   } finally {
     pagesContainer.style.zoom = prevZoom;
   }
