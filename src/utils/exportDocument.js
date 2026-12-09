@@ -188,6 +188,7 @@ export async function generatePDFBlob(pagesContainer) {
       let node;
       let prevLineY = null;
       let prevEndX = null;
+      let prevBrowserEndX = null;
       let prevHadTrailingSpace = false;
 
       while ((node = walker.nextNode())) {
@@ -199,7 +200,7 @@ export async function generatePDFBlob(pagesContainer) {
         if (style.display === 'none' || style.visibility === 'hidden') continue;
 
         const fontSizePx = parseFloat(style.fontSize) || 16;
-        const fontSizePt = fontSizePx * scaleY;
+        const fontSizePt = fontSizePx * scaleY + 2;
         const font = pickFont(style.fontWeight);
         const textColor = parseCssColor(style.color)?.color || rgb(0.07, 0.09, 0.15);
 
@@ -236,6 +237,7 @@ export async function generatePDFBlob(pagesContainer) {
           if (style.textAlign === 'justify') {
             prevLineY = null;
             prevEndX = null;
+            prevBrowserEndX = null;
             prevHadTrailingSpace = false;
 
             let pos = s;
@@ -273,13 +275,15 @@ export async function generatePDFBlob(pagesContainer) {
             const lr = lineRects[0];
 
             const browserX = (lr.left - pageRect.left) * scaleX;
+            const browserEndX = (lr.right - pageRect.left) * scaleX;
             const y = pdfHeight - (lr.bottom - pageRect.top) * scaleY + fontSizePt * 0.18;
 
             const isSameVisualLine =
               prevLineY !== null &&
               Math.abs(y - prevLineY) <= fontSizePt * 0.4 &&
-              prevEndX !== null &&
-              browserX >= prevEndX - 5;
+              prevBrowserEndX !== null &&
+              browserX >= prevBrowserEndX - 5 &&
+              browserX <= prevBrowserEndX + 20;
 
             let drawX = browserX;
             if (isSameVisualLine) {
@@ -297,6 +301,7 @@ export async function generatePDFBlob(pagesContainer) {
 
             prevLineY = y;
             prevEndX = drawX + font.widthOfTextAtSize(cleanLine, fontSizePt);
+            prevBrowserEndX = browserEndX;
             prevHadTrailingSpace = hadTrailingSpace;
           }
         }
